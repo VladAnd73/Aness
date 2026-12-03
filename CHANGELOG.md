@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.13 - 2026-12-03
+
 - Three new bundled skills land in every project on the next
   `spore install`, adapted from mattpocock/skills (MIT):
   `reviewing-against-the-brief` (a two-pass review: the diff against
