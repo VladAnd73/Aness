@@ -59,7 +59,19 @@ Per run, for one project:
 enabled = true
 # substring match, case-insensitive, against check-run names
 checks = ["cypress", "playwright", "e2e"]
+# optional: alert on a one-click release stop
+stopped_context = "one-click-release / stopped"
+stopped_repos = ["owner/backend", "owner/frontend"]
 ```
+
+With both `stopped_*` keys set, each tick lists the open `release/v*`
+PRs in every `stopped_repos` repo (one `gh pr list --search` call per
+repo) and reads one combined commit status per PR head. A `failure`
+status with that context alerts once per repo, head SHA and
+description; the alert carries the repo, PR number, description and
+`target_url`. Other repos are listed because a stop caused by one repo
+can land on the other repo's release PR. The keys only take effect
+while `enabled = true`; without them the watcher makes no extra calls.
 
 Host-side rather than in-repo: which repos this host watches is a
 host decision, and enabling a repo must not require pushing to it.
@@ -71,7 +83,9 @@ host decision, and enabling a repo must not require pushing to it.
 push (new head SHA) naturally resets the cycle. The retry-once cap
 is enforced by the coordinator runbook carried in each alert (the
 coordinator triggers the rerun and watches its outcome in-session).
-Entries for closed/merged PRs are pruned on each run.
+Entries for closed/merged PRs are pruned on each run. Release-stop
+entries are keyed `stopped:<repo>:<head sha>:<description>`; the
+prefix cannot collide with a check key, which starts with a PR number.
 
 ### Coordinator response (runbook)
 

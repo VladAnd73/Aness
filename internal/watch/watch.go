@@ -103,6 +103,8 @@ func Run(projectRoot, project string, dryRun bool, tell func(slug, msg string) e
 		return rep, noteFailure(st, dryRun, tell,
 			fmt.Errorf("all %d open PR(s) failed their checks query: %w", evaluated, lastPRErr))
 	}
+	stops, stopErrs, lastStopErr := scanStops(projectRoot, cfg, st, live, &rep)
+	alerts = append(alerts, stops...)
 	if dryRun {
 		rep.Alerts = len(alerts)
 		return rep, nil
@@ -127,6 +129,10 @@ func Run(projectRoot, project string, dryRun bool, tell func(slug, msg string) e
 		// record (do not reset it) so repeated partial outages still escalate.
 		return rep, recordFailure(st, tell,
 			fmt.Errorf("%d of %d open PR(s) failed their checks query: %w", perPRErrors, evaluated, lastPRErr))
+	}
+	if stopErrs > 0 {
+		return rep, recordFailure(st, tell,
+			fmt.Errorf("%d release-stop quer(ies) failed: %w", stopErrs, lastStopErr))
 	}
 	// A fully clean poll clears the failure record so the next failure alerts
 	// immediately rather than waiting out the cooldown.

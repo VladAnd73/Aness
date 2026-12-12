@@ -140,3 +140,41 @@ func FailingChecks(projectRoot string, pr int) ([]CheckRun, error) {
 	}
 	return failing, nil
 }
+
+// releaseBranchPrefix is the head ref of a one-click release PR.
+const releaseBranchPrefix = "release/v"
+
+// ReleasePRs lists the open PRs in repo (owner/repo) whose head ref starts
+// with release/v. gh pr list returns 30 PRs by default and the busiest
+// watched repo has more open than that, so the search narrows server side;
+// the prefix filter here drops anything the search matched loosely.
+func ReleasePRs(projectRoot, repo string) ([]PR, error) {
+	var prs []PR
+	err := ghJSON(projectRoot, &prs, "pr", "list", "--repo", repo, "--state", "open",
+		"--search", "head:"+releaseBranchPrefix, "--limit", "100",
+		"--json", "number,headRefName,headRefOid,isDraft,url")
+	var out []PR
+	for _, pr := range prs {
+		if strings.HasPrefix(pr.Branch, releaseBranchPrefix) {
+			out = append(out, pr)
+		}
+	}
+	return out, err
+}
+
+type CommitStatus struct {
+	State       string `json:"state"`
+	Context     string `json:"context"`
+	Description string `json:"description"`
+	TargetURL   string `json:"target_url"`
+}
+
+// CommitStatuses returns the latest status per context on sha, from the
+// combined-status endpoint (one call, already deduped per context).
+func CommitStatuses(projectRoot, repo, sha string) ([]CommitStatus, error) {
+	var combined struct {
+		Statuses []CommitStatus `json:"statuses"`
+	}
+	err := ghJSON(projectRoot, &combined, "api", "repos/"+repo+"/commits/"+sha+"/status")
+	return combined.Statuses, err
+}
