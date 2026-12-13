@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.14 - 2026-12-13
+
 - `spore watch prs` can alert the coordinator when the one-click
   release gate stops a release. New optional `watch.toml` keys
   `stopped_context` and `stopped_repos` make each tick read the commit
