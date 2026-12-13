@@ -13,6 +13,11 @@ import (
 type Config struct {
 	Enabled bool
 	Checks  []string
+	// StoppedContext and StoppedRepos turn on the release-stop alert: a
+	// failure commit status with this context on an open release/v* PR
+	// head in any of these repos. Both empty means off.
+	StoppedContext string
+	StoppedRepos   []string
 }
 
 // ReleasesConfig is the [releases] table: repos to watch and the project
@@ -47,6 +52,10 @@ func LoadConfig(project string) (Config, error) {
 	return Config{
 		Enabled: top["enabled"] == "true",
 		Checks:  parseStringList(top["checks"]),
+		// Read through parseScalarString so a quoted or commented value is
+		// not silently dropped, unlike the bare compare on enabled above.
+		StoppedContext: parseScalarString(top["stopped_context"]),
+		StoppedRepos:   parseStringList(top["stopped_repos"]),
 	}, nil
 }
 
